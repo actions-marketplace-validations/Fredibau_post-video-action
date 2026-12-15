@@ -1,0 +1,84 @@
+name: "Post video to TikTok, Reels and Shorts"
+description: "Schedule one MP4 to TikTok, Instagram Reels and YouTube Shorts from a workflow, with PostReplay."
+author: "PostReplay"
+branding:
+  icon: "upload-cloud"
+  color: "purple"
+
+inputs:
+  token:
+    description: "PostReplay access token. Store it as a secret; create one at https://www.postreplay.com/agents"
+    required: true
+  file:
+    description: "Path to the MP4 (up to 100 MB). Leave empty when you pass media-id."
+    required: false
+  media-id:
+    description: "Reuse an earlier upload (med_…) instead of uploading file."
+    required: false
+  at:
+    description: "When to publish: an ISO time like 2027-01-12T18:00, or now."
+    required: true
+  timezone:
+    description: "IANA time zone for at, e.g. Europe/Vienna. Default: the workspace time zone."
+    required: false
+  caption:
+    description: "Caption for TikTok and Instagram (also the YouTube description)."
+    required: false
+    default: ""
+  tiktok:
+    description: "TikTok account handle, e.g. @yourbrand. Empty skips TikTok."
+    required: false
+  instagram:
+    description: "Instagram account handle. Empty skips Instagram."
+    required: false
+  youtube:
+    description: "YouTube channel handle. Empty skips YouTube."
+    required: false
+  youtube-title:
+    description: "YouTube title (required when youtube is set)."
+    required: false
+  brand:
+    description: "Brand id (brand_…), only needed when the workspace has several brands."
+    required: false
+  ai-generated:
+    description: "Label the video as AI-generated on each platform."
+    required: false
+    default: "false"
+  dry-run:
+    description: "Upload and validate only; schedule nothing."
+    required: false
+    default: "false"
+
+outputs:
+  post-id:
+    description: "The scheduled post id (empty on dry run)."
+    value: ${{ steps.post.outputs.post-id }}
+  status:
+    description: "The post status, or valid on dry run."
+    value: ${{ steps.post.outputs.status }}
+  media-id:
+    description: "The uploaded media id, reusable for 48 hours."
+    value: ${{ steps.post.outputs.media-id }}
+
+runs:
+  using: "composite"
+  steps:
+    - id: post
+      shell: bash
+      # Inputs travel as environment variables, never spliced into the command, so a caption can't inject shell code.
+      env:
+        PR_TOKEN: ${{ inputs.token }}
+        PR_FILE: ${{ inputs.file }}
+        PR_MEDIA: ${{ inputs.media-id }}
+        PR_AT: ${{ inputs.at }}
+        PR_TIMEZONE: ${{ inputs.timezone }}
+        PR_CAPTION: ${{ inputs.caption }}
+        PR_TIKTOK: ${{ inputs.tiktok }}
+        PR_INSTAGRAM: ${{ inputs.instagram }}
+        PR_YOUTUBE: ${{ inputs.youtube }}
+        PR_TITLE: ${{ inputs.youtube-title }}
+        PR_BRAND: ${{ inputs.brand }}
+        PR_AI: ${{ inputs.ai-generated }}
+        PR_DRY_RUN: ${{ inputs.dry-run }}
+        PR_KEY: gh-${{ github.repository_id }}-${{ github.run_id }}-${{ github.action }}
+      run: node "$GITHUB_ACTION_PATH/post.mjs"
